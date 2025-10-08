@@ -8,6 +8,7 @@ import Agendamentos from "./pages/Agendamentos";
 import Clientes from "./pages/Clientes";
 import Servicos from "./pages/Servicos";
 import Agenda from "./pages/Agenda";
+import Reserva from "./pages/Reserva";
 import UIKit from "./pages/UIKit";
 import NotFound from "./pages/NotFound";
 
@@ -25,6 +26,7 @@ const App = () => (
           <Route path="/clientes" element={<Clientes />} />
           <Route path="/servicos" element={<Servicos />} />
           <Route path="/agenda" element={<Agenda />} />
+          <Route path="/reserva" element={<Reserva />} />
           <Route path="/ui-kit" element={<UIKit />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
