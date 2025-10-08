@@ -6,7 +6,8 @@ import { Label } from "@/components/ui/label";
 import { useServices } from "@/hooks/useServices";
 import { useAppointments, useCreateAppointment } from "@/hooks/useAppointments";
 import { useCreateClient } from "@/hooks/useClients";
-import { format, addDays } from "date-fns";
+import { format, addDays, parse, isBefore } from "date-fns";
+import { toZonedTime } from "date-fns-tz";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 
@@ -33,17 +34,37 @@ export default function Reserva() {
   // Horários disponíveis (9h às 18h)
   const businessHours = Array.from({ length: 10 }, (_, i) => `${String(9 + i).padStart(2, "0")}:00`);
 
-  // Datas disponíveis (até 30 dias)
+  // Obter horário atual no Distrito Federal Brasil
+  const TIMEZONE = "America/Sao_Paulo";
+  const now = toZonedTime(new Date(), TIMEZONE);
+
+  // Datas disponíveis (incluindo hoje até 30 dias)
   const availableDates = Array.from({ length: 30 }, (_, i) => {
-    const date = addDays(new Date(), i + 1);
+    const date = addDays(now, i);
     return format(date, "yyyy-MM-dd");
   });
 
-  // Verificar horários ocupados
+  // Verificar horários ocupados e filtrar horários passados
   const getAvailableTimes = (date: string) => {
     const dayAppointments = appointments?.filter(apt => apt.appointment_date === date) || [];
     const occupiedTimes = dayAppointments.map(apt => apt.appointment_time.slice(0, 5));
-    return businessHours.filter(time => !occupiedTimes.includes(time));
+    
+    let availableHours = businessHours.filter(time => !occupiedTimes.includes(time));
+    
+    // Se for hoje, filtrar horários que já passaram
+    const today = format(now, "yyyy-MM-dd");
+    if (date === today) {
+      const currentHour = now.getHours();
+      const currentMinute = now.getMinutes();
+      
+      availableHours = availableHours.filter(time => {
+        const [hour] = time.split(":").map(Number);
+        // Permitir apenas horários futuros (com pelo menos 1 hora de antecedência)
+        return hour > currentHour || (hour === currentHour && currentMinute < 30);
+      });
+    }
+    
+    return availableHours;
   };
 
   const selectedService = services?.find(s => s.id === formData.serviceId);
